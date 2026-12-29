@@ -96,9 +96,11 @@ to find what a change of the toolkit breaks in JupyterLab before a release. It r
   for example a branch with the changes that JupyterLab needs.
 
 The summary of a run gives the commits under test and the results. The `jupyterlab-ui-tests-report`
-artifact contains the Playwright report, with the differences between the screenshots.
+artifact contains the Playwright report, with the differences between the screenshots. For now, a
+failure of the unit tests does not fail the run, because JupyterLab cannot run them with Lit yet.
 
-To try the toolkit locally in a JupyterLab checkout:
+To try the toolkit locally in a
+[development install of JupyterLab](https://jupyterlab.readthedocs.io/en/latest/developer/contributing.html#installing-jupyterlab):
 
 ```sh
 jlpm build

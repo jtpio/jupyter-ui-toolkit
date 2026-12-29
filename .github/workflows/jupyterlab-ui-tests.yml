@@ -323,10 +323,6 @@ jobs:
     if: ${{ needs.setup.outputs.packages != '[]' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
-    # JupyterLab cannot run these tests with Lit yet: its Jest configuration
-    # does not transform `lit`, and jsdom has no `attachInternals`. Remove
-    # this line when the tests pass.
-    continue-on-error: true
     env:
       # Selects the Jest tests of the package in the JupyterLab scripts.
       GROUP: js-${{ matrix.package }}
@@ -378,16 +374,23 @@ jobs:
         working-directory: jupyterlab_dev
 
       - name: Run Unit Tests 🧪
+        id: tests
+        # JupyterLab cannot run these tests with Lit yet: its Jest configuration
+        # does not transform `lit`, and jsdom has no `attachInternals`. Remove
+        # this line when the tests pass.
+        continue-on-error: true
         run: bash ./scripts/ci_script.sh
         working-directory: jupyterlab_dev
 
       - name: Write the summary
-        if: ${{ !cancelled() }}
         env:
           PACKAGE: ${{ matrix.package }}
-          STATUS: ${{ job.status }}
+          OUTCOME: ${{ steps.tests.outcome }}
         run: |
-          echo "JupyterLab unit tests of \`${PACKAGE}\`: ${STATUS}" >> "${GITHUB_STEP_SUMMARY}"
+          echo "JupyterLab unit tests of \`${PACKAGE}\`: ${OUTCOME}" >> "${GITHUB_STEP_SUMMARY}"
+          if [[ "${OUTCOME}" != "success" ]]; then
+            echo "::warning::The JupyterLab unit tests of ${PACKAGE} do not pass"
+          fi
 
   report:
     name: Report

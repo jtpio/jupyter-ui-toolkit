@@ -37,6 +37,9 @@ function fail(message) {
  * List the tarballs of a package in a directory.
  */
 function tarballs(directory, prefix) {
+  if (!fs.existsSync(directory)) {
+    return [];
+  }
   return fs
     .readdirSync(directory)
     .filter(file => file.startsWith(`${prefix}-`) && file.endsWith('.tgz'))
@@ -54,13 +57,13 @@ function pack(directory) {
   for (const [name, prefix] of Object.entries(PACKAGES)) {
     tarballs(directory, prefix).forEach(file => fs.rmSync(file));
     const tarball = path.join(directory, `${prefix}.tgz`);
-    const { status } = spawnSync(
+    const { error, status, stdout, stderr } = spawnSync(
       'jlpm',
       ['workspace', name, 'pack', '--out', tarball],
-      { cwd: ROOT, stdio: 'inherit', shell: process.platform === 'win32' }
+      { cwd: ROOT, encoding: 'utf8', shell: process.platform === 'win32' }
     );
     if (status !== 0) {
-      fail(`Failed to pack ${name}.`);
+      fail(`Failed to pack ${name}.\n${error ?? `${stdout}${stderr}`}`);
     }
     // Yarn caches a `file:` tarball by its path: without the hash in the
     // name, an install can silently reuse the content of an earlier tarball.
@@ -80,9 +83,6 @@ function pack(directory) {
  */
 function use(jupyterlab, directory) {
   const file = path.join(jupyterlab, 'package.json');
-  if (!fs.existsSync(file)) {
-    fail(`${file} does not exist.`);
-  }
   const data = JSON.parse(fs.readFileSync(file, 'utf8'));
   data.resolutions = data.resolutions ?? {};
   for (const [name, prefix] of Object.entries(PACKAGES)) {
@@ -100,11 +100,15 @@ const [command, ...args] = process.argv.slice(2);
 if (command === 'pack' && args.length <= 1) {
   pack(path.resolve(args[0] ?? DEFAULT_DIRECTORY));
 } else if (command === 'use' && args.length >= 1 && args.length <= 2) {
+  const jupyterlab = path.resolve(args[0]);
+  if (!fs.existsSync(path.join(jupyterlab, 'package.json'))) {
+    fail(`${jupyterlab} has no package.json.`);
+  }
   const directory = path.resolve(args[1] ?? DEFAULT_DIRECTORY);
   if (args.length === 1) {
     pack(directory);
   }
-  use(path.resolve(args[0]), directory);
+  use(jupyterlab, directory);
 } else {
   fail(
     'Usage: node scripts/jupyterlab.mjs pack [<directory>]\n' +

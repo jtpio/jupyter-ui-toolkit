@@ -6,7 +6,7 @@ name: JupyterLab Tests
 
 on:
   push:
-    branches: [main, lit]
+    branches: [main, lit, test-with-jupyterlab-ci]
     paths:
       - .github/workflows/jupyterlab-ui-tests.yml
       - packages/components/package.json
